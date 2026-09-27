@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desa Sangatta Selatan - Sistem Administrasi Desa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><i data-lucide="landmark"></i></div>
+        <div>
+          <strong>Desa Sangatta Selatan</strong>
+          <span>Sistem Administrasi Desa</span>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <div class="nav-section-label">BERANDA</div>
+        <button class="nav-item" data-page="dashboard"><i data-lucide="house"></i><span>Dashboard</span></button>
+
+        <div class="nav-section-label">MENU UTAMA</div>
+
+        <button class="nav-item nav-parent" data-toggle="transaksi">
+          <i data-lucide="mail"></i><span>Transaksi Surat</span><i data-lucide="chevron-down" class="chevron"></i>
+        </button>
+        <div class="nav-children" id="children-transaksi">
+          <button class="nav-child" data-page="surat-masuk"><span></span>Surat Masuk</button>
+          <button class="nav-child" data-page="surat-keluar"><span></span>Surat Keluar</button>
+        </div>
+        <button class="nav-item" data-page="pengajuan-surat"><i data-lucide="file-check-2"></i><span>Daftar Pengajuan Surat</span></button>
+
+        <button class="nav-item nav-parent" data-toggle="arsip">
+          <i data-lucide="folder"></i><span>Pengarsipan</span><i data-lucide="chevron-down" class="chevron"></i>
+        </button>
+        <div class="nav-children" id="children-arsip">
+          <button class="nav-child" data-page="arsip"><span></span>Arsip Dokumen</button>
+          <button class="nav-child" data-page="nomor-surat"><span></span>Nomor Surat</button>
+        </div>
+
+        <div class="nav-section-label">DATA PENDUKUNG</div>
+        <button class="nav-item nav-parent" data-toggle="pendukung">
+          <i data-lucide="database"></i><span>Data Pendukung</span><i data-lucide="chevron-down" class="chevron"></i>
+        </button>
+        <div class="nav-children" id="children-pendukung">
+          <button class="nav-child" data-page="klasifikasi"><span></span>Klasifikasi Surat</button>
+        </div>
+
+        <div class="nav-section-label">MENU LAINNYA</div>
+        <button class="nav-item" data-page="kalender"><i data-lucide="calendar-days"></i><span>Kalender</span></button>
+        <button class="nav-item admin-only-nav" data-page="data-pegawai"><i data-lucide="contact-round"></i><span>Data Pegawai</span></button>
+        <button class="nav-item admin-only-nav" data-page="data-pengguna-lainnya"><i data-lucide="users-round"></i><span>Data Pengguna Lainnya</span></button>
+        <button class="nav-item admin-only-nav" data-page="pengguna"><i data-lucide="users"></i><span>Kelola Pengguna</span></button>
+        <button class="nav-item" data-page="pengaturan"><i data-lucide="settings"></i><span>Pengaturan</span></button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu"><i data-lucide="menu"></i></button>
+        <div class="top-search" id="globalSearchWrap">
+          <button class="search-submit" id="globalSearchBtn" type="button" aria-label="Cari" title="Cari">
+            <i data-lucide="search"></i>
+          </button>
+          <input id="globalSearch" placeholder="Cari surat, dokumen, atau nomor surat..." autocomplete="off">
+        </div>
+        <div class="top-actions">
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" title="Mode gelap">
+            <i data-lucide="moon"></i>
+          </button>
+          <div class="user-chip"><div class="avatar">A</div><div><strong>Admin</strong><span>Petugas Desa</span></div><i data-lucide="chevron-down"></i></div>
+        </div>
+      </header>
+
+      <section class="content" id="content"></section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
