@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Layanan Warga — Desa Sangatta Selatan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="style2.css">
+</head>
+<body>
+<div class="site-shell">
+  <header class="navbar">
+    <div class="nav-inner">
+      <button class="brand" id="brandHome" type="button" aria-label="Kembali ke beranda">
+        <span class="brand-mark"><i data-lucide="landmark"></i></span>
+        <span class="brand-copy"><strong>Desa Sangatta Selatan</strong><small>Portal Layanan Warga</small></span>
+      </button>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <button type="button" class="nav-link active" id="navHome">Beranda</button>
+        <button type="button" class="nav-link" id="navAjukan">Ajukan Surat</button>
+        <button type="button" class="nav-link" id="navLacak">Lacak Surat</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- BERANDA -->
+    <section id="homeSection" class="home-section">
+      <div class="hero-banner">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <span class="hero-kicker">PELAYANAN ADMINISTRASI DESA</span>
+          <h1>Portal Layanan Warga</h1>
+          <p>Ajukan surat secara online atau lacak status pengajuan Anda dengan mudah.</p>
+        </div>
+      </div>
+
+      <div class="content-wrap home-content">
+        <div class="section-heading centered">
+          <span class="eyebrow">LAYANAN WARGA</span>
+          <h2>Apa yang ingin Anda lakukan?</h2>
+          <p>Pilih layanan yang ingin digunakan untuk melanjutkan.</p>
+        </div>
+        <div class="portal-options">
+          <button class="portal-option" id="btnAjukan" type="button">
+            <span class="option-icon"><i data-lucide="file-plus-2"></i></span>
+            <span class="option-copy"><strong>Ajukan Surat</strong><small>Ajukan surat administrasi secara online melalui formulir pengajuan.</small></span>
+            <i class="option-arrow" data-lucide="arrow-right"></i>
+          </button>
+          <button class="portal-option" id="btnLacak" type="button">
+            <span class="option-icon"><i data-lucide="search-check"></i></span>
+            <span class="option-copy"><strong>Lacak Surat</strong><small>Periksa status pengajuan menggunakan Kode Resi dan NIK.</small></span>
+            <i class="option-arrow" data-lucide="arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AJUKAN SURAT -->
+    <section id="ajukanSection" class="service-page hidden">
+      <div class="service-hero">
+        <div class="content-wrap service-hero-inner">
+          <span class="hero-kicker">LAYANAN ONLINE</span>
+          <h1>Ajukan Surat</h1>
+          <p>Lengkapi formulir pengajuan surat dan simpan Kode Resi yang diberikan sistem.</p>
+        </div>
+      </div>
+
+      <div class="content-wrap service-content">
+        <button class="back-link" id="backFromAjukan" type="button"><i data-lucide="arrow-left"></i>Kembali ke Portal Layanan</button>
+
+        <div class="contact-layout">
+          <aside class="instruction-panel">
+            <div class="instruction-copy">
+              <span class="eyebrow">CARA PENGAJUAN</span>
+              <h2>Tata Cara Pengajuan Surat</h2>
+              <p>Ikuti langkah berikut agar pengajuan surat dapat diproses dengan baik.</p>
+              <ol class="steps">
+                <li><b>01</b><span><strong>Siapkan data</strong>Siapkan NIK dan dokumen pendukung jika diperlukan.</span></li>
+                <li><b>02</b><span><strong>Isi formulir</strong>Lengkapi data pengajuan dengan benar.</span></li>
+                <li><b>03</b><span><strong>Kirim pengajuan</strong>Klik tombol Ajukan Surat setelah semua data lengkap.</span></li>
+                <li><b>04</b><span><strong>Simpan Kode Resi</strong>Gunakan Kode Resi untuk melacak pengajuan.</span></li>
+                <li><b>05</b><span><strong>Tunggu verifikasi</strong>Pengajuan akan diperiksa oleh petugas desa.</span></li>
+              </ol>
+            </div>
+            <div class="office-image"><img src="kantor-desa-sangatta-selatan.png" alt="Kantor Desa Sangatta Selatan"></div>
+          </aside>
+
+          <div class="form-panel" id="formCard">
+            <div class="form-heading">
+              <span class="eyebrow">FORMULIR</span>
+              <h2>Pengajuan Surat</h2>
+              <p>Isi data berikut sesuai identitas dan kebutuhan Anda.</p>
+            </div>
+            <form id="applicationForm">
+              <div class="form-grid">
+                <div class="form-group"><label>Nama Lengkap <em>*</em></label><input class="control" name="namaPemohon" required placeholder="Masukkan nama lengkap"></div>
+                <div class="form-group"><label>NIK <em>*</em></label><input class="control" name="nik" required inputmode="numeric" maxlength="16" placeholder="16 digit NIK"></div>
+                <div class="form-group"><label>No. HP/WhatsApp <em>*</em></label><input class="control" name="noHp" required inputmode="tel" placeholder="Contoh: 08xxxxxxxxxx"></div>
+                <div class="form-group"><label>Jenis Surat yang Diajukan <em>*</em></label><select class="control" name="kodeKlasifikasi" id="jenisSurat" required><option value="">Pilih jenis surat</option></select></div>
+                <div class="form-group full"><label>Keperluan / Keterangan <em>*</em></label><textarea class="control textarea" name="keperluan" required placeholder="Jelaskan keperluan pengajuan surat"></textarea></div>
+                <div class="form-group full"><label>Dokumen Pendukung <small>(jika diperlukan)</small></label><div class="file-box"><input type="file" id="supportFile" accept=".pdf,.jpg,.jpeg,.png"><p>Format PDF, JPG, atau PNG. Bagian ini boleh dikosongkan jika tidak diperlukan.</p></div></div>
+              </div>
+              <div class="form-actions"><button class="btn btn-light" type="reset">Reset</button><button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Ajukan Surat</button></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="success-panel hidden" id="successCard">
+          <div class="success-mark"><i data-lucide="check"></i></div>
+          <span class="eyebrow">PENGAJUAN BERHASIL</span>
+          <h2>Surat berhasil diajukan</h2>
+          <p>Simpan Kode Resi berikut untuk melacak status pengajuan Anda.</p>
+          <div class="resi" id="resiValue"></div>
+          <div class="success-actions"><button class="btn btn-light" id="copyResi" type="button"><i data-lucide="copy"></i>Salin Kode Resi</button><button class="btn btn-primary" id="goTrackFromSuccess" type="button">Lacak Status Sekarang</button><button class="btn btn-light" id="newApplication" type="button">Ajukan Surat Lain</button></div>
+          <div class="notice">Pengajuan akan diproses setelah dilakukan verifikasi oleh petugas desa. Estimasi proses 1–3 hari kerja.</div>
+        </div>
+
+        <div class="location-block">
+          <div class="address-panel">
+            <span class="eyebrow light-eyebrow">LOKASI</span>
+            <h2>Desa Sangatta Selatan</h2>
+            <p class="address-lead">Silakan datang ke kantor desa apabila membutuhkan informasi atau pelayanan secara langsung.</p>
+            <div class="contact-items">
+              <div><i data-lucide="map-pin"></i><span>Jl. Diponegoro Km. 05, Desa Sangatta Selatan</span></div>
+              <div><i data-lucide="building-2"></i><span>Kecamatan Sangatta Selatan, Kabupaten Kutai Timur</span></div>
+              <div><i data-lucide="map"></i><span>Kalimantan Timur 75612</span></div>
+            </div>
+          </div>
+          <div class="map-panel"><iframe title="Peta Kantor Desa Sangatta Selatan" src="https://www.google.com/maps?q=Kantor%20Desa%20Sangatta%20Selatan%2C%20Kutai%20Timur&output=embed" loading="lazy"></iframe></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LACAK SURAT -->
+    <section id="lacakSection" class="service-page hidden">
+      <div class="service-hero">
+        <div class="content-wrap service-hero-inner">
+          <span class="hero-kicker">LAYANAN ONLINE</span>
+          <h1>Lacak Surat</h1>
+          <p>Masukkan Kode Resi dan NIK untuk melihat perkembangan pengajuan surat Anda.</p>
+        </div>
+      </div>
+
+      <div class="content-wrap service-content">
+        <button class="back-link" id="backFromLacak" type="button"><i data-lucide="arrow-left"></i>Kembali ke Portal Layanan</button>
+
+        <div class="contact-layout">
+          <aside class="instruction-panel">
+            <div class="instruction-copy">
+              <span class="eyebrow">CARA PELACAKAN</span>
+              <h2>Tata Cara Lacak Surat</h2>
+              <p>Gunakan Kode Resi dan NIK yang sama dengan data saat pengajuan.</p>
+              <ol class="steps">
+                <li><b>01</b><span><strong>Siapkan Kode Resi</strong>Gunakan Kode Resi yang diperoleh setelah pengajuan.</span></li>
+                <li><b>02</b><span><strong>Masukkan NIK</strong>Gunakan NIK yang didaftarkan saat mengajukan surat.</span></li>
+                <li><b>03</b><span><strong>Klik Lacak Surat</strong>Sistem akan mencocokkan kedua data tersebut.</span></li>
+                <li><b>04</b><span><strong>Lihat status</strong>Periksa status dan keterangan pengajuan Anda.</span></li>
+              </ol>
+            </div>
+            <div class="office-image"><img src="kantor-desa-sangatta-selatan.png" alt="Kantor Desa Sangatta Selatan"></div>
+          </aside>
+
+          <div class="form-panel">
+            <div class="form-heading">
+              <span class="eyebrow">PELACAKAN</span>
+              <h2>Lacak Pengajuan Surat</h2>
+              <p>Masukkan data berikut untuk melihat status pengajuan.</p>
+            </div>
+            <form id="trackForm">
+              <div class="form-grid one-column">
+                <div class="form-group"><label>Kode Resi <em>*</em></label><input class="control" id="resi" required placeholder="Contoh: PS-20260927-A3F9"></div>
+                <div class="form-group"><label>NIK <em>*</em></label><input class="control" id="trackNik" required inputmode="numeric" maxlength="16" placeholder="Masukkan NIK"></div>
+              </div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit"><i data-lucide="search"></i>Lacak Surat</button></div>
+              <div id="error" class="error" role="alert"></div>
+            </form>
+
+            <div class="track-result hidden" id="result">
+              <div class="result-top"><div><span class="eyebrow">HASIL PELACAKAN</span><h3>Status Pengajuan</h3><p id="resultResi"></p></div><span class="status-badge" id="statusBadge"></span></div>
+              <div class="detail-list"><div><span>Nama Pemohon</span><strong id="rNama"></strong></div><div><span>Jenis Surat</span><strong id="rJenis"></strong></div><div><span>Tanggal Pengajuan</span><strong id="rTanggal"></strong></div><div><span>Keterangan</span><strong id="rMessage"></strong></div><div id="rejectRow" class="hidden"><span>Alasan Penolakan</span><strong id="rReject"></strong></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="location-block">
+          <div class="address-panel">
+            <span class="eyebrow light-eyebrow">LOKASI</span>
+            <h2>Desa Sangatta Selatan</h2>
+            <p class="address-lead">Silakan datang ke kantor desa apabila membutuhkan informasi atau pelayanan secara langsung.</p>
+            <div class="contact-items">
+              <div><i data-lucide="map-pin"></i><span>Jl. Diponegoro Km. 05, Desa Sangatta Selatan</span></div>
+              <div><i data-lucide="building-2"></i><span>Kecamatan Sangatta Selatan, Kabupaten Kutai Timur</span></div>
+              <div><i data-lucide="map"></i><span>Kalimantan Timur 75612</span></div>
+            </div>
+          </div>
+          <div class="map-panel"><iframe title="Peta Kantor Desa Sangatta Selatan" src="https://www.google.com/maps?q=Kantor%20Desa%20Sangatta%20Selatan%2C%20Kutai%20Timur&output=embed" loading="lazy"></iframe></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div><strong>Desa Sangatta Selatan</strong><span>Portal Layanan Warga</span></div>
+      <div class="footer-links"><button type="button" id="footerAjukan">Ajukan Surat</button><button type="button" id="footerLacak">Lacak Surat</button></div>
+      <p>© 2026 Desa Sangatta Selatan. Portal layanan administrasi warga.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+const classifications=[{kode:"001",nama:"Permohonan"},{kode:"002",nama:"Undangan"},{kode:"003",nama:"Pemberitahuan"},{kode:"004",nama:"Keterangan"}];
+const select=document.getElementById("jenisSurat");
+classifications.forEach(x=>select.insertAdjacentHTML("beforeend",`<option value="${x.kode}">${x.kode} — ${x.nama}</option>`));
+
+const home=document.getElementById("homeSection"),ajukan=document.getElementById("ajukanSection"),lacak=document.getElementById("lacakSection");
+const navHome=document.getElementById("navHome"),navAjukan=document.getElementById("navAjukan"),navLacak=document.getElementById("navLacak");
+function setActive(active){[navHome,navAjukan,navLacak].forEach(x=>x.classList.remove("active"));active.classList.add("active")}
+function showSection(section){home.classList.add("hidden");ajukan.classList.add("hidden");lacak.classList.add("hidden");section.classList.remove("hidden");setActive(section===ajukan?navAjukan:navLacak);window.scrollTo({top:0,behavior:"smooth"});lucide.createIcons()}
+function showHome(){home.classList.remove("hidden");ajukan.classList.add("hidden");lacak.classList.add("hidden");setActive(navHome);window.scrollTo({top:0,behavior:"smooth"});lucide.createIcons()}
+[document.getElementById("btnAjukan"),navAjukan,document.getElementById("footerAjukan")].forEach(b=>b.onclick=()=>showSection(ajukan));
+[document.getElementById("btnLacak"),navLacak,document.getElementById("footerLacak")].forEach(b=>b.onclick=()=>showSection(lacak));
+[document.getElementById("brandHome"),navHome].forEach(b=>b.onclick=showHome);
+document.getElementById("backFromAjukan").onclick=showHome;document.getElementById("backFromLacak").onclick=showHome;
+
+function makeResi(){let r;do{r="PS-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}while((JSON.parse(localStorage.getItem("pengajuan_surat")||"[]")).some(x=>x.kodeResi===r));return r}
+
+document.getElementById("applicationForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const fd=new FormData(e.target),file=document.getElementById("supportFile").files[0],kode=fd.get("kodeKlasifikasi"),kl=classifications.find(x=>x.kode===kode);
+  const item={id:Date.now()+Math.random(),kodeResi:makeResi(),namaPemohon:fd.get("namaPemohon"),nik:fd.get("nik"),noHp:fd.get("noHp"),kodeKlasifikasi:kode,jenisSurat:kl?.nama||"",keperluan:fd.get("keperluan"),status:"Menunggu Verifikasi",tanggalPengajuan:new Date().toISOString().slice(0,10),fileName:file?.name||"",fileData:"",alasanPenolakan:""};
+  const arr=JSON.parse(localStorage.getItem("pengajuan_surat")||"[]");
+  const finish=()=>{try{arr.unshift(item);localStorage.setItem("pengajuan_surat",JSON.stringify(arr));showSuccess(item.kodeResi)}catch(err){alert("Pengajuan belum dapat disimpan. Ukuran dokumen mungkin terlalu besar. Silakan coba file yang lebih kecil.")}};
+  if(file){const reader=new FileReader();reader.onload=()=>{item.fileData=reader.result;finish()};reader.readAsDataURL(file)}else finish();
+});
+function showSuccess(resi){document.getElementById("formCard").classList.add("hidden");document.getElementById("successCard").classList.remove("hidden");document.getElementById("resiValue").textContent=resi;lucide.createIcons();}
+document.getElementById("copyResi").onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById("resiValue").textContent);document.getElementById("copyResi").innerHTML='<i data-lucide="check"></i>Kode Resi Tersalin';lucide.createIcons()}catch(e){alert("Salin otomatis tidak tersedia. Silakan salin Kode Resi secara manual.")}};
+document.getElementById("newApplication").onclick=()=>{document.getElementById("successCard").classList.add("hidden");document.getElementById("formCard").classList.remove("hidden");document.getElementById("applicationForm").reset();document.getElementById("supportFile").value="";lucide.createIcons()};
+document.getElementById("goTrackFromSuccess").onclick=()=>{const resi=document.getElementById("resiValue").textContent;showSection(lacak);document.getElementById("resi").value=resi;document.getElementById("trackNik").focus()};
+
+const statusMap={"Menunggu Verifikasi":["waiting","Pengajuan Anda telah diterima dan sedang menunggu verifikasi."],"Diproses":["processing","Pengajuan Anda sedang diproses oleh petugas desa."],"Selesai":["success","Surat Anda telah selesai dibuat dan dapat diambil di Kantor Desa."],"Ditolak":["rejected","Pengajuan Anda ditolak. Silakan lihat alasan penolakan dan ajukan kembali jika diperlukan."]};
+document.getElementById("trackForm").onsubmit=e=>{
+  e.preventDefault();
+  const resi=document.getElementById("resi").value.trim().toUpperCase(),nik=document.getElementById("trackNik").value.trim(),arr=JSON.parse(localStorage.getItem("pengajuan_surat")||"[]"),x=arr.find(a=>String(a.kodeResi).toUpperCase()===resi&&String(a.nik)===nik),err=document.getElementById("error"),result=document.getElementById("result");
+  if(!x){err.textContent="Data pengajuan tidak ditemukan. Periksa kembali Kode Resi dan NIK.";result.classList.add("hidden");return}
+  err.textContent="";const [cls,msg]=statusMap[x.status]||statusMap["Menunggu Verifikasi"],badge=document.getElementById("statusBadge");badge.className="status-badge "+cls;badge.textContent=x.status;
+  document.getElementById("resultResi").textContent="Kode Resi: "+x.kodeResi;document.getElementById("rNama").textContent=x.namaPemohon;document.getElementById("rJenis").textContent=x.jenisSurat;document.getElementById("rTanggal").textContent=new Intl.DateTimeFormat("id-ID",{day:"2-digit",month:"long",year:"numeric"}).format(new Date(x.tanggalPengajuan+"T00:00:00"));document.getElementById("rMessage").textContent=msg;
+  const rr=document.getElementById("rejectRow");if(x.status==="Ditolak"){rr.classList.remove("hidden");document.getElementById("rReject").textContent=x.alasanPenolakan||"Alasan belum tersedia."}else rr.classList.add("hidden");
+  result.classList.remove("hidden");lucide.createIcons();
+};
+lucide.createIcons();
+</script>
+</body>
+</html>
