@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sistem Administrasi Desa</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="login-card">
+        <section class="welcome-panel">
+            <div class="welcome-content">
+                <p class="eyebrow">SISTEM ADMINISTRASI DESA</p>
+                <h1>WELCOME</h1>
+                <p class="welcome-description">
+                    Portal layanan administrasi Desa Sangatta Selatan.
+                    Silakan masuk untuk melanjutkan.
+                </p>
+            </div>
+        </section>
+
+        <section class="login-panel">
+            <div class="login-form">
+                <h2>Login</h2>
+                <p class="subtitle">Masuk ke akun sistem administrasi desa Anda</p>
+
+                <form action="#" method="POST">
+                    <div class="input-group">
+                        <label for="username">Username</label>
+                        <input
+                            id="username"
+                            type="text"
+                            name="username"
+                            placeholder="Masukkan username"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="input-group">
+                        <label for="password">Password</label>
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            placeholder="Masukkan password"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-options">
+                        <label class="remember-label">
+                            <input type="checkbox" name="remember">
+                            <span>Ingat saya</span>
+                        </label>
+                        <a href="#" class="forgot-password">Lupa password?</a>
+                    </div>
+
+                    <button type="submit" class="login-button">Login</button>
+                </form>
+
+                <p class="footer-note">Portal Resmi Sistem Administrasi Desa</p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
