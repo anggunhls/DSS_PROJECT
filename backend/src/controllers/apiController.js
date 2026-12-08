@@ -707,7 +707,6 @@ exports.login = asyncHandler(async (req, res) => {
   });
 });
 
-
 exports.getMyProfile = asyncHandler(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT
