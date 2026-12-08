@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Portal Layanan Warga — Desa Sangatta Selatan</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="stylesheet" href="style2.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Layanan Warga — Desa Sangatta Selatan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="../styles/style2.css">
 </head>
+
 <body>
 <div class="site-shell">
   <header class="navbar">
@@ -86,7 +87,7 @@
                 <li><b>05</b><span><strong>Tunggu verifikasi</strong>Pengajuan akan diperiksa oleh petugas desa.</span></li>
               </ol>
             </div>
-            <div class="office-image"><img src="kantor-desa-sangatta-selatan.png" alt="Kantor Desa Sangatta Selatan"></div>
+            <div class="office-image"><img src="../images/kantor-desa-sangatta-selatan.png" alt="Kantor Desa Sangatta Selatan"></div>
           </aside>
 
           <div class="form-panel" id="formCard">
@@ -98,8 +99,8 @@
             <form id="applicationForm">
               <div class="form-grid">
                 <div class="form-group"><label>Nama Lengkap <em>*</em></label><input class="control" name="namaPemohon" required placeholder="Masukkan nama lengkap"></div>
-                <div class="form-group"><label>NIK <em>*</em></label><input class="control" name="nik" required inputmode="numeric" maxlength="16" placeholder="16 digit NIK"></div>
-                <div class="form-group"><label>No. HP/WhatsApp <em>*</em></label><input class="control" name="noHp" required inputmode="tel" placeholder="Contoh: 08xxxxxxxxxx"></div>
+                <div class="form-group"><label>NIK <em>*</em></label><input class="control" name="nik" required inputmode="numeric" pattern="[0-9]{16}" maxlength="16" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="16 digit NIK"></div>
+                <div class="form-group"><label>No. HP/WhatsApp <em>*</em></label><input class="control" name="noHp" required inputmode="tel" pattern="[0-9]+" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="Contoh: 08xxxxxxxxxx"></div>
                 <div class="form-group"><label>Jenis Surat yang Diajukan <em>*</em></label><select class="control" name="kodeKlasifikasi" id="jenisSurat" required><option value="">Pilih jenis surat</option></select></div>
                 <div class="form-group full"><label>Keperluan / Keterangan <em>*</em></label><textarea class="control textarea" name="keperluan" required placeholder="Jelaskan keperluan pengajuan surat"></textarea></div>
                 <div class="form-group full"><label>Dokumen Pendukung <small>(jika diperlukan)</small></label><div class="file-box"><input type="file" id="supportFile" accept=".pdf,.jpg,.jpeg,.png"><p>Format PDF, JPG, atau PNG. Bagian ini boleh dikosongkan jika tidak diperlukan.</p></div></div>
@@ -161,7 +162,7 @@
                 <li><b>04</b><span><strong>Lihat status</strong>Periksa status dan keterangan pengajuan Anda.</span></li>
               </ol>
             </div>
-            <div class="office-image"><img src="kantor-desa-sangatta-selatan.png" alt="Kantor Desa Sangatta Selatan"></div>
+            <div class="office-image"><img src="../images/kantor-desa-sangatta-selatan.png" alt="Kantor Desa Sangatta Selatan"></div>
           </aside>
 
           <div class="form-panel">
@@ -227,31 +228,120 @@ function showHome(){home.classList.remove("hidden");ajukan.classList.add("hidden
 [document.getElementById("brandHome"),navHome].forEach(b=>b.onclick=showHome);
 document.getElementById("backFromAjukan").onclick=showHome;document.getElementById("backFromLacak").onclick=showHome;
 
-function makeResi(){let r;do{r="PS-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}while((JSON.parse(localStorage.getItem("pengajuan_surat")||"[]")).some(x=>x.kodeResi===r));return r}
+const API_URL = "http://localhost:3000/api/pengajuan";
 
-document.getElementById("applicationForm").addEventListener("submit",e=>{
+document.getElementById("applicationForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const fd=new FormData(e.target),file=document.getElementById("supportFile").files[0],kode=fd.get("kodeKlasifikasi"),kl=classifications.find(x=>x.kode===kode);
-  const item={id:Date.now()+Math.random(),kodeResi:makeResi(),namaPemohon:fd.get("namaPemohon"),nik:fd.get("nik"),noHp:fd.get("noHp"),kodeKlasifikasi:kode,jenisSurat:kl?.nama||"",keperluan:fd.get("keperluan"),status:"Menunggu Verifikasi",tanggalPengajuan:new Date().toISOString().slice(0,10),fileName:file?.name||"",fileData:"",alasanPenolakan:""};
-  const arr=JSON.parse(localStorage.getItem("pengajuan_surat")||"[]");
-  const finish=()=>{try{arr.unshift(item);localStorage.setItem("pengajuan_surat",JSON.stringify(arr));showSuccess(item.kodeResi)}catch(err){alert("Pengajuan belum dapat disimpan. Ukuran dokumen mungkin terlalu besar. Silakan coba file yang lebih kecil.")}};
-  if(file){const reader=new FileReader();reader.onload=()=>{item.fileData=reader.result;finish()};reader.readAsDataURL(file)}else finish();
+
+  const form = e.currentTarget;
+  const fd = new FormData(form);
+
+  const kode = fd.get("kodeKlasifikasi");
+  const kl = classifications.find((x) => x.kode === kode);
+
+  const dataPengajuan = {
+    nama: fd.get("namaPemohon"),
+    nik: fd.get("nik"),
+    noHp: fd.get("noHp"),
+    jenisSurat: kl?.nama || "",
+    kodeKlasifikasi: kode,
+    keperluan: fd.get("keperluan")
+  };
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(dataPengajuan)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Pengajuan gagal dikirim");
+    }
+
+    showSuccess(result.data.nomorPengajuan);
+
+  } catch (error) {
+    alert(error.message || "Tidak dapat terhubung ke server");
+  }
 });
+
 function showSuccess(resi){document.getElementById("formCard").classList.add("hidden");document.getElementById("successCard").classList.remove("hidden");document.getElementById("resiValue").textContent=resi;lucide.createIcons();}
 document.getElementById("copyResi").onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById("resiValue").textContent);document.getElementById("copyResi").innerHTML='<i data-lucide="check"></i>Kode Resi Tersalin';lucide.createIcons()}catch(e){alert("Salin otomatis tidak tersedia. Silakan salin Kode Resi secara manual.")}};
 document.getElementById("newApplication").onclick=()=>{document.getElementById("successCard").classList.add("hidden");document.getElementById("formCard").classList.remove("hidden");document.getElementById("applicationForm").reset();document.getElementById("supportFile").value="";lucide.createIcons()};
 document.getElementById("goTrackFromSuccess").onclick=()=>{const resi=document.getElementById("resiValue").textContent;showSection(lacak);document.getElementById("resi").value=resi;document.getElementById("trackNik").focus()};
 
 const statusMap={"Menunggu Verifikasi":["waiting","Pengajuan Anda telah diterima dan sedang menunggu verifikasi."],"Diproses":["processing","Pengajuan Anda sedang diproses oleh petugas desa."],"Selesai":["success","Surat Anda telah selesai dibuat dan dapat diambil di Kantor Desa."],"Ditolak":["rejected","Pengajuan Anda ditolak. Silakan lihat alasan penolakan dan ajukan kembali jika diperlukan."]};
-document.getElementById("trackForm").onsubmit=e=>{
+
+
+document.getElementById("trackForm").onsubmit = async (e) => {
   e.preventDefault();
-  const resi=document.getElementById("resi").value.trim().toUpperCase(),nik=document.getElementById("trackNik").value.trim(),arr=JSON.parse(localStorage.getItem("pengajuan_surat")||"[]"),x=arr.find(a=>String(a.kodeResi).toUpperCase()===resi&&String(a.nik)===nik),err=document.getElementById("error"),result=document.getElementById("result");
-  if(!x){err.textContent="Data pengajuan tidak ditemukan. Periksa kembali Kode Resi dan NIK.";result.classList.add("hidden");return}
-  err.textContent="";const [cls,msg]=statusMap[x.status]||statusMap["Menunggu Verifikasi"],badge=document.getElementById("statusBadge");badge.className="status-badge "+cls;badge.textContent=x.status;
-  document.getElementById("resultResi").textContent="Kode Resi: "+x.kodeResi;document.getElementById("rNama").textContent=x.namaPemohon;document.getElementById("rJenis").textContent=x.jenisSurat;document.getElementById("rTanggal").textContent=new Intl.DateTimeFormat("id-ID",{day:"2-digit",month:"long",year:"numeric"}).format(new Date(x.tanggalPengajuan+"T00:00:00"));document.getElementById("rMessage").textContent=msg;
-  const rr=document.getElementById("rejectRow");if(x.status==="Ditolak"){rr.classList.remove("hidden");document.getElementById("rReject").textContent=x.alasanPenolakan||"Alasan belum tersedia."}else rr.classList.add("hidden");
-  result.classList.remove("hidden");lucide.createIcons();
+
+  const resi = document.getElementById("resi").value.trim().toUpperCase();
+  const nik = document.getElementById("trackNik").value.trim();
+
+  const err = document.getElementById("error");
+  const result = document.getElementById("result");
+
+  try {
+    const response = await fetch(
+      `${API_URL}/lacak/${encodeURIComponent(resi)}?nik=${encodeURIComponent(nik)}`
+    );
+
+    const hasil = await response.json();
+
+    if (!response.ok) {
+      throw new Error(hasil.message || "Data pengajuan tidak ditemukan");
+    }
+
+    const x = hasil.data;
+
+    err.textContent = "";
+
+    const [cls, msg] = statusMap[x.status] || statusMap["Menunggu Verifikasi"];
+    const badge = document.getElementById("statusBadge");
+
+    badge.className = "status-badge " + cls;
+    badge.textContent = x.status;
+
+    document.getElementById("resultResi").textContent =
+      "Kode Resi: " + x.nomorPengajuan;
+
+    document.getElementById("rNama").textContent = x.nama;
+    document.getElementById("rJenis").textContent = x.jenisSurat;
+
+    document.getElementById("rTanggal").textContent =
+      new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+      }).format(new Date(x.tanggalPengajuan));
+
+    document.getElementById("rMessage").textContent = msg;
+
+    const rr = document.getElementById("rejectRow");
+
+    if (x.status === "Ditolak") {
+      rr.classList.remove("hidden");
+      document.getElementById("rReject").textContent =
+        x.alasanPenolakan || "Alasan belum tersedia.";
+    } else {
+      rr.classList.add("hidden");
+    }
+
+    result.classList.remove("hidden");
+    lucide.createIcons();
+
+  } catch (error) {
+    err.textContent = error.message || "Tidak dapat terhubung ke server";
+    result.classList.add("hidden");
+  }
 };
+
 lucide.createIcons();
 </script>
 </body>

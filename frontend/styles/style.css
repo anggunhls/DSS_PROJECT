@@ -44,7 +44,7 @@ body {
     padding: 64px;
     color: var(--white);
     background-color: #171717;
-    background-image: url("assets/kantor-desa-sangatta-selatan.png");
+    background-image: url("../images/kantor-desa-sangatta-selatan.png");
     background-size: cover;
     background-position: center;
     isolation: isolate;

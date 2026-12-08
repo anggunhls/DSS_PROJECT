@@ -154,7 +154,7 @@ button{
       rgba(22,23,30,.94),
       rgba(35,35,46,.62)
     ),
-    url("kantor-desa-sangatta-selatan.png") center/cover;
+    url("../images/kantor-desa-sangatta-selatan.png") center/cover;
   position:relative;
   display:flex;
   align-items:center

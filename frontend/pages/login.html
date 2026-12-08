@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="../styles/style.css">
 </head>
 <body>
     <main class="login-card">
@@ -29,7 +29,7 @@
                 <h2>Login</h2>
                 <p class="subtitle">Masuk ke akun sistem administrasi desa Anda</p>
 
-                <form action="#" method="POST">
+                <form id="loginForm">
                     <div class="input-group">
                         <label for="username">Username</label>
                         <input
@@ -64,10 +64,13 @@
 
                     <button type="submit" class="login-button">Login</button>
                 </form>
+                <p id="loginMessage" style="color: #dc2626; font-size: 13px; margin-top: 12px;"></p>
 
                 <p class="footer-note">Portal Resmi Sistem Administrasi Desa</p>
             </div>
         </section>
     </main>
+
+    <script src="../login.js"></script>
 </body>
 </html>

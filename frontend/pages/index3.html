@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../styles/style3.css">
 </head>
+
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-mark"><i data-lucide="landmark"></i></div>
         <div>
           <strong>Desa Sangatta Selatan</strong>
           <span>Sistem Administrasi Desa</span>
@@ -50,15 +50,13 @@
         </button>
         <div class="nav-children" id="children-pendukung">
           <button class="nav-child" data-page="klasifikasi"><span></span>Klasifikasi Surat</button>
+          <button class="nav-child admin-only-nav" data-page="data-pegawai"><span></span>Data Pegawai</button>
+          <button class="nav-child admin-only-nav" data-page="data-pengguna-lainnya"><span></span>Data Pengguna Lainnya</button>
+          <button class="nav-child admin-only-nav" data-page="pengguna"><span></span>Kelola Pengguna</button>
         </div>
 
         <div class="nav-section-label">MENU LAINNYA</div>
-        <button class="nav-item" data-page="kalender"><i data-lucide="calendar-days"></i><span>Kalender</span></button>
-        <button class="nav-item admin-only-nav" data-page="data-pegawai"><i data-lucide="contact-round"></i><span>Data Pegawai</span></button>
-        <button class="nav-item admin-only-nav" data-page="data-pengguna-lainnya"><i data-lucide="users-round"></i><span>Data Pengguna Lainnya</span></button>
-        <button class="nav-item admin-only-nav" data-page="pengguna"><i data-lucide="users"></i><span>Kelola Pengguna</span></button>
-        <button class="nav-item" data-page="pengaturan"><i data-lucide="settings"></i><span>Pengaturan</span></button>
-      </nav>
+        <button class="nav-item" data-page="pengaturan"><i data-lucide="settings"></i><span>Pengaturan</span></button>      </nav>
     </aside>
 
     <main class="main">
@@ -71,10 +69,10 @@
           <input id="globalSearch" placeholder="Cari surat, dokumen, atau nomor surat..." autocomplete="off">
         </div>
         <div class="top-actions">
-          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" title="Mode gelap">
-            <i data-lucide="moon"></i>
-          </button>
-          <div class="user-chip"><div class="avatar">A</div><div><strong>Admin</strong><span>Petugas Desa</span></div><i data-lucide="chevron-down"></i></div>
+          <div class="account-menu-wrap">
+            <button class="user-chip" id="accountMenuButton" type="button" aria-expanded="false"><i data-lucide="user-round"></i><strong>My account</strong></button>
+            <div class="account-dropdown" id="accountDropdown" hidden></div>
+          </div>
         </div>
       </header>
 
@@ -83,6 +81,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script src="script.js"></script>
+  <script src="../script3.js"></script>
 </body>
 </html>
