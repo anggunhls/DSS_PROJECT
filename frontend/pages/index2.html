@@ -228,7 +228,7 @@ function showHome(){home.classList.remove("hidden");ajukan.classList.add("hidden
 [document.getElementById("brandHome"),navHome].forEach(b=>b.onclick=showHome);
 document.getElementById("backFromAjukan").onclick=showHome;document.getElementById("backFromLacak").onclick=showHome;
 
-const API_URL = "http://localhost:3000/api/pengajuan";
+const API_URL = "https://dss-backend-pink.vercel.app/api/pengajuan";
 
 document.getElementById("applicationForm").addEventListener("submit", async (e) => {
   e.preventDefault();

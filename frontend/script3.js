@@ -1,4 +1,4 @@
-const API_ADMIN_URL = "http://localhost:3000/api/pengajuan";
+const API_ADMIN_URL = "https://dss-backend-pink.vercel.app/api/pengajuan";
 
 function safeJSON(key, fallback){
   try {

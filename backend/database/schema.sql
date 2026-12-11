@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   other_person_id BIGINT UNIQUE REFERENCES other_people(id) ON DELETE SET NULL,
   username VARCHAR(80) NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  role VARCHAR(30) NOT NULL CHECK (role IN ('Admin','Operator')),
+  role VARCHAR(30) NOT NULL CHECK (role IN ('Admin','Pegawai')),
   status VARCHAR(20) NOT NULL DEFAULT 'Aktif' CHECK (status IN ('Aktif','Nonaktif')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

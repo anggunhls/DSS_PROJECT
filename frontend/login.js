@@ -1,5 +1,5 @@
 
-const API_URL = 'http://localhost:3000/api/login';
+const API_URL = 'https://dss-backend-pink.vercel.app/api/login';
 
 const loginForm = document.getElementById('loginForm');
 const loginMessage = document.getElementById('loginMessage');
