@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS classifications (
   kode VARCHAR(30) PRIMARY KEY,
   nama VARCHAR(150) NOT NULL,
   uraian TEXT NOT NULL DEFAULT '',
+  bisa_diajukan BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -44,7 +45,7 @@ CREATE TABLE IF NOT EXISTS incoming_letters (
 
 CREATE TABLE IF NOT EXISTS outgoing_letters (
   id BIGSERIAL PRIMARY KEY,
-  kode_resi_pengajuan VARCHAR(40) NOT NULL UNIQUE REFERENCES applications(nomor_pengajuan) ON UPDATE CASCADE ON DELETE RESTRICT,
+  kode_resi_pengajuan VARCHAR(40) UNIQUE REFERENCES applications(nomor_pengajuan) ON UPDATE CASCADE ON DELETE RESTRICT,
   nomor VARCHAR(100) NOT NULL UNIQUE,
   tanggal DATE NOT NULL,
   pihak VARCHAR(200) NOT NULL,
@@ -123,9 +124,9 @@ CREATE INDEX IF NOT EXISTS idx_applications_status ON applications(status);
 CREATE INDEX IF NOT EXISTS idx_applications_nik ON applications(nik);
 CREATE INDEX IF NOT EXISTS idx_archives_date ON archives(tanggal_arsip DESC);
 
-INSERT INTO classifications (kode, nama, uraian) VALUES
-('001','Permohonan','Surat yang berisi permintaan atau pengajuan dari warga.'),
-('002','Undangan','Surat yang berisi undangan untuk menghadiri kegiatan.'),
-('003','Pemberitahuan','Surat yang berisi informasi atau pemberitahuan resmi.'),
-('004','Keterangan','Surat yang digunakan untuk memberikan keterangan tertentu.')
+INSERT INTO classifications (kode, nama, uraian, bisa_diajukan) VALUES
+('001','Permohonan','Surat yang berisi permintaan atau pengajuan dari warga.',TRUE),
+('002','Undangan','Surat yang berisi undangan untuk menghadiri kegiatan.',FALSE),
+('003','Pemberitahuan','Surat yang berisi informasi atau pemberitahuan resmi.',FALSE),
+('004','Keterangan','Surat yang digunakan untuk memberikan keterangan tertentu.',TRUE)
 ON CONFLICT (kode) DO NOTHING;

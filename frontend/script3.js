@@ -182,6 +182,23 @@ function getKlasifikasi(item){
 function classificationOptions(selectedCode=""){
   return state.klasifikasi.map(k=>`<option value="${k.kode}" ${selectedCode===k.kode?"selected":""}>${k.kode} — ${k.nama}</option>`).join("");
 }
+async function loadPengajuan(){
+  try {
+    const response = await apiFetch(API_ADMIN_URL);
+    const hasil = await response.json();
+    if (response.ok) {
+      state.pengajuanSurat = (hasil.data || []).map(x => ({
+        ...x,
+        id: x.nomorPengajuan,
+        kodeResi: x.nomorPengajuan,
+        namaPemohon: x.nama,
+        tanggalPengajuan: x.tanggalPengajuan?.slice(0, 10) || ""
+      }));
+    }
+  } catch (error) {
+    console.error("Gagal mengambil data pengajuan:", error);
+  }
+}
 async function loadKlasifikasi(){
   try {
     const response = await apiFetch(`${API_ADMIN_URL}/klasifikasi`);
@@ -431,6 +448,7 @@ async function renderLetterPage(type){
   }
 
   await loadKlasifikasi();
+  if (!isIn) await loadPengajuan();
 
   content.innerHTML = pageHead(
     title,
@@ -527,21 +545,31 @@ function renderRows(type){
     <td><div class="row-actions"><button class="small-btn view-action" onclick="viewLetter('${type}',${index})"><i data-lucide="eye"></i>Lihat</button><button class="small-btn edit-action" onclick="editLetter('${type}',${index})"><i data-lucide="pencil"></i>Edit</button><button class="small-btn delete-action" onclick="deleteLetter('${type}',${index})"><i data-lucide="trash-2"></i>Hapus</button></div></td></tr>`}).join(""):empty("Belum ada surat","Tambahkan data surat untuk mulai mengelola arsip.","mail");renderIcons();
 }
 
-function renderLetterForm(type, editIndex=null, applicationId=null){
+async function renderLetterForm(type, editIndex=null, applicationId=null){
+  if(!state.klasifikasi.length) await loadKlasifikasi();
+  if(type!=="masuk") await loadPengajuan();
   const isIn=type==="masuk"; const arr=isIn?state.suratMasuk:state.suratKeluar; const old=editIndex!==null?arr[editIndex]:null;
   const linkedApplication = (!isIn && (applicationId || old?.permohonanId)) ? state.pengajuanSurat.find(x=>String(x.id)===String(applicationId || old?.permohonanId) || x.kodeResi===(applicationId || old?.permohonanId) || x.id===old?.permohonanId) : null;
+  const fromApplication = editIndex!==null ? Boolean(old?.kodeResiPengajuan) : Boolean(linkedApplication);
   content.innerHTML=pageHead(editIndex!==null?"Edit Surat":`Tambah ${isIn?"Surat Masuk":"Surat Keluar"}`,isIn?"Catat surat yang diterima dan simpan":"Catat surat yang diterbitkan dan simpan",
     `<div class="page-actions"><button class="btn" id="backLetters"><i data-lucide="arrow-left"></i>Kembali</button></div>`) +
     `<div class="card form-card" style="margin-top:14px"><form id="letterForm">
       <div class="form-section"><h3>Informasi Surat</h3><p>Isi data surat</p>
         ${!isIn ? `<div class="form-grid outgoing-application-grid">
           <div class="form-group full">
+            <label>Asal Surat Keluar</label>
+            <div class="source-options" style="display:flex;gap:24px;flex-wrap:wrap;padding:6px 0">
+              <label style="display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer"><input type="radio" name="asalSurat" value="pengajuan" ${fromApplication?"checked":""} ${editIndex!==null?"disabled":""}> Dari pengajuan warga</label>
+              <label style="display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer"><input type="radio" name="asalSurat" value="desa" ${!fromApplication?"checked":""} ${editIndex!==null?"disabled":""}> Surat desa (tanpa pengajuan)</label>
+            </div>
+          </div>
+          <div class="form-group full" id="applicationSelectWrap">
             <label>Nomor Resi Pengajuan</label>
             <select
               class="form-control"
               name="permohonanId"
               id="applicationSelect"
-              required
+              ${editIndex!==null?"disabled":""}
             >
               <option value="">Pilih nomor resi</option>
               ${getAvailableApplicationOptions(linkedApplication?.id || linkedApplication?.kodeResi || "")}
@@ -567,28 +595,16 @@ function renderLetterForm(type, editIndex=null, applicationId=null){
           >
             Nomor surat sudah digunakan. Silakan gunakan nomor lain.
           </small>
-        </div>          <div class="form-group"><label>Tanggal Surat</label><input class="form-control" name="tanggal" type="date" required value="${old?.tanggal||new Date().toISOString().slice(0,10)}"></div>
-          ${isIn?`<div class="form-group"><label>Tanggal Diterima</label><input class="form-control" name="tanggalDiterima" type="date" required value="${old?.tanggalDiterima||new Date().toISOString().slice(0,10)}"></div>`:""}
+        </div>          <div class="form-group"><label>Tanggal Surat</label><input class="form-control" name="tanggal" type="date" required value="${(old?.tanggal||"").slice(0,10)||new Date().toISOString().slice(0,10)}"></div>
+          ${isIn?`<div class="form-group"><label>Tanggal Diterima</label><input class="form-control" name="tanggalDiterima" type="date" required value="${(old?.tanggalDiterima||"").slice(0,10)||new Date().toISOString().slice(0,10)}"></div>`:""}
           <div class="form-group"><label>${isIn?"Asal / Pengirim":"Tujuan Surat"}</label><input class="form-control" name="pihak" required value="${escapeHtml(old?.pihak || linkedApplication?.namaPemohon || "")}" placeholder="${isIn?"Nama instansi / pengirim":"Nama instansi / tujuan"}"></div>
           <div class="form-group">
             <label>Jenis / Klasifikasi Surat</label>
-            ${isIn ? `
             <select class="form-control" name="kodeKlasifikasi">
               <option value="">Pilih jenis surat</option>
-              ${classificationOptions(old?.kodeKlasifikasi || "")}
-            </select>` : `
-            <input
-              type="text"
-              class="form-control"
-              value="${escapeHtml(linkedApplication?.jenisSurat || old?.kategori || "")}"
-              placeholder="Otomatis mengikuti pengajuan"
-              readonly
-            >
-            <input
-              type="hidden"
-              name="kodeKlasifikasi"
-              value="${escapeHtml(linkedApplication?.kodeKlasifikasi || old?.kodeKlasifikasi || "")}"
-            >`}
+              ${classificationOptions(old?.kodeKlasifikasi || linkedApplication?.kodeKlasifikasi || "")}
+            </select>
+            ${!isIn ? `<small class="field-help">Jika dari pengajuan, terisi otomatis dan masih bisa diganti.</small>` : ""}
           </div>
           <div class="form-group"><label>Perihal</label><input class="form-control" name="perihal" required value="${old?.perihal||""}" placeholder="Masukkan perihal surat"></div>
         </div>
@@ -671,15 +687,27 @@ function renderLetterForm(type, editIndex=null, applicationId=null){
 
   document.getElementById("backLetters").onclick=()=>renderLetterPage(type); document.getElementById("cancelForm").onclick=()=>renderLetterPage(type);
   if(!isIn){
-    const radios=[...document.querySelectorAll('input[name="untukPengajuan"]')];
-    const wrap=document.getElementById("applicationSelectWrap"), select=document.getElementById("applicationSelect");
-    const toggleApplication=()=>{
-      const yes=document.querySelector('input[name="untukPengajuan"]:checked')?.value==="ya";
+    const form=document.getElementById("letterForm");
+    const select=document.getElementById("applicationSelect");
+    const wrap=document.getElementById("applicationSelectWrap");
+    const klasSelect=form.querySelector('select[name="kodeKlasifikasi"]');
+    const tujuanInput=form.querySelector('input[name="pihak"]');
+    const isFromApplication=()=>form.querySelector('input[name="asalSurat"]:checked')?.value==="pengajuan";
+    const toggleSource=()=>{
+      const yes=isFromApplication();
       if(wrap) wrap.style.display=yes?"":"none";
-      if(select){ select.required=yes; if(!yes) select.value=""; }
+      if(select && editIndex===null){ select.required=yes; if(!yes) select.value=""; }
     };
-    radios.forEach(r=>r.addEventListener("change",toggleApplication));
-    toggleApplication();
+    // Pilih pengajuan -> jenis surat dan tujuan terisi otomatis (jenis surat tetap bisa diganti).
+    const fillFromApplication=()=>{
+      const app=state.pengajuanSurat.find(x=>String(x.id)===String(select.value) || x.kodeResi===select.value);
+      if(!app) return;
+      if(klasSelect && app.kodeKlasifikasi) klasSelect.value=app.kodeKlasifikasi;
+      if(tujuanInput && !tujuanInput.value) tujuanInput.value=app.namaPemohon || "";
+    };
+    form.querySelectorAll('input[name="asalSurat"]').forEach(r=>r.addEventListener("change",toggleSource));
+    if(select) select.addEventListener("change",fillFromApplication);
+    toggleSource();
   }
 
   document.getElementById("letterForm").onsubmit = async e => {
@@ -708,24 +736,34 @@ function renderLetterForm(type, editIndex=null, applicationId=null){
       item.id = old?.id || Date.now();
     }
     if(!isIn){
-      const nomorRegistrasi = editIndex !== null
-        ? (old.kodeResiPengajuan || old.permohonanId)
-        : item.permohonanId;
+      const fromApp = editIndex !== null
+        ? Boolean(old.kodeResiPengajuan)
+        : item.asalSurat === "pengajuan";
 
-      const linked = state.pengajuanSurat.find(
-        x =>
-          String(x.id) === String(nomorRegistrasi) ||
-          x.kodeResi === nomorRegistrasi
-      );
+      if (fromApp) {
+        const nomorRegistrasi = editIndex !== null ? old.kodeResiPengajuan : item.permohonanId;
+        const linked = state.pengajuanSurat.find(
+          x =>
+            String(x.id) === String(nomorRegistrasi) ||
+            x.kodeResi === nomorRegistrasi
+        );
 
-      if (!linked) {
-        toast("Pengajuan tidak ditemukan. Silakan pilih nomor resi yang valid.");
-        return;
+        if (!linked && editIndex === null) {
+          toast("Pilih nomor resi pengajuan terlebih dahulu.");
+          return;
+        }
+
+        item.permohonanId = linked ? (linked.id || linked.kodeResi) : nomorRegistrasi;
+        item.kodeResiPengajuan = linked ? (linked.kodeResi || linked.id) : nomorRegistrasi;
+      } else {
+        delete item.permohonanId;
+        item.kodeResiPengajuan = null;
       }
 
-      item.permohonanId = linked.id || linked.kodeResi;
-      item.kodeResiPengajuan = linked.kodeResi || linked.id;
+      if (!state.klasifikasi.length) await loadKlasifikasi();
+      item.kategori = state.klasifikasi.find(k => k.kode === item.kodeKlasifikasi)?.nama || "";
 
+      delete item.asalSurat;
       delete item.untukPengajuan;
       delete item.status;
     }
@@ -734,7 +772,7 @@ function renderLetterForm(type, editIndex=null, applicationId=null){
       try {
         if (!isIn) {
           const url = editIndex !== null
-            ? `${API_ADMIN_URL}/surat-keluar/${encodeURIComponent(old.kodeResiPengajuan || old.permohonanId)}`
+            ? `${API_ADMIN_URL}/surat-keluar/${encodeURIComponent(old.kodeResiPengajuan || old.id)}`
             : `${API_ADMIN_URL}/surat-keluar`;
 
           const response = await apiFetch(url, {
@@ -873,7 +911,7 @@ window.deleteLetter = async (type, i) => {
       const item = arr[i];
 
       const response = await apiFetch(
-        `${API_ADMIN_URL}/surat-keluar/${encodeURIComponent(item.kodeResiPengajuan || item.permohonanId)}`,
+        `${API_ADMIN_URL}/surat-keluar/${encodeURIComponent(item.kodeResiPengajuan || item.id)}`,
         {
           method: "DELETE"
         }
@@ -1491,6 +1529,7 @@ async function renderClassification(){
                 <th>KODE</th>
                 <th>NAMA JENIS SURAT</th>
                 <th>URAIAN / KETERANGAN</th>
+                <th>BISA DIAJUKAN WARGA</th>
                 <th>AKSI</th>
               </tr>
             </thead>
@@ -1501,6 +1540,7 @@ async function renderClassification(){
                   <td><span class="highlight-classification code-only"><strong>${escapeHtml(k.kode)}</strong></span></td>
                   <td><strong>${escapeHtml(k.nama)}</strong></td>
                   <td>${escapeHtml(k.uraian || "—")}</td>
+                  <td><span class="status-badge ${k.bisaDiajukan === false ? "status-rejected" : "status-done"}">${k.bisaDiajukan === false ? "Tidak" : "Ya"}</span></td>
                   <td>
                     <div class="row-actions">
                       <button class="small-btn edit-action" onclick="editClassification(${i})">
@@ -1512,7 +1552,7 @@ async function renderClassification(){
                     </div>
                   </td>
                 </tr>`;
-              }).join("") || `<tr><td colspan="4">
+              }).join("") || `<tr><td colspan="5">
                 ${empty(
                   q ? "Jenis surat tidak ditemukan" : "Belum ada jenis surat",
                   q ? "Coba ubah kata pencarian." : "Tambahkan master data jenis surat.",
@@ -1575,6 +1615,14 @@ function showClassificationForm(index=null){
           </div>
 
           <div class="form-group full">
+            <label>Bisa diajukan warga lewat Portal Layanan Warga?</label>
+            <select class="form-control" name="bisaDiajukan">
+              <option value="true" ${old?.bisaDiajukan === false ? "" : "selected"}>Ya, tampilkan di Portal Warga</option>
+              <option value="false" ${old?.bisaDiajukan === false ? "selected" : ""}>Tidak, hanya untuk surat internal desa</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
             <label>Uraian / Keterangan</label>
             <textarea
               class="form-control textarea"
@@ -1630,7 +1678,8 @@ function showClassificationForm(index=null){
       return;
     }
 
-    const data = { kode, nama, uraian };
+    const bisaDiajukan = form.elements.bisaDiajukan.value === "true";
+    const data = { kode, nama, uraian, bisaDiajukan };
     const tombolSimpan = modal.querySelector("#saveClass");
 
     tombolSimpan.disabled = true;

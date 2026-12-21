@@ -8,7 +8,13 @@ const appRow = (r) => ({ id: r.id, nomorPengajuan: r.nomor_pengajuan, nama: r.na
 const letterRow = (r) => ({ id: r.id, nomor: r.nomor, tanggal: r.tanggal, tanggalDiterima: r.tanggal_diterima, pihak: r.pihak, kodeKlasifikasi: r.kode_klasifikasi, kategori: r.kategori, perihal: r.perihal, status: r.status, keterangan: r.keterangan, fileName: r.file_name, fileData: r.file_data, kodeResiPengajuan: r.kode_resi_pengajuan, permohonanId: r.kode_resi_pengajuan });
 
 exports.createApplication = asyncHandler(async (req, res) => {
-  const { nama, nik, noHp = '', jenisSurat, kodeKlasifikasi = '', keperluan } = req.body;
+  const { nama, nik, noHp = '', kodeKlasifikasi = '', keperluan } = req.body;
+  let { jenisSurat } = req.body;
+  if (kodeKlasifikasi) {
+    const klas = await pool.query('SELECT nama, bisa_diajukan FROM classifications WHERE kode=$1', [kodeKlasifikasi]);
+    if (!klas.rows.length || !klas.rows[0].bisa_diajukan) return sendError(res, 400, 'Jenis surat tersebut tidak dapat diajukan secara online');
+    jenisSurat = klas.rows[0].nama;
+  }
   if (!nama || !nik || !jenisSurat || !keperluan) return sendError(res, 400, 'Nama, NIK, jenis surat, dan keperluan wajib diisi');
   const nomor = `REG-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const { rows } = await pool.query(`INSERT INTO applications (nomor_pengajuan,nama,nik,no_hp,jenis_surat,kode_klasifikasi,keperluan) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`, [nomor,nama.trim(),nik.trim(),noHp,jenisSurat,kodeKlasifikasi || null,keperluan.trim()]);
@@ -69,9 +75,11 @@ exports.updateApplicationStatus = asyncHandler(async (req, res) => {
   });
 });
 
-exports.getClassifications=asyncHandler(async(_req,res)=>{const {rows}=await pool.query('SELECT * FROM classifications ORDER BY kode');res.json({message:'Data klasifikasi berhasil diambil',data:rows.map(x=>({kode:x.kode,nama:x.nama,uraian:x.uraian}))});});
-exports.createClassification=asyncHandler(async(req,res)=>{const {kode,nama,uraian=''}=req.body;if(!kode||!nama)return sendError(res,400,'Kode dan nama klasifikasi harus diisi');try{const {rows}=await pool.query('INSERT INTO classifications(kode,nama,uraian) VALUES($1,$2,$3) RETURNING *',[kode,nama,uraian]);res.status(201).json({message:'Klasifikasi berhasil ditambahkan',data:rows[0]});}catch(e){if(e.code==='23505')return sendError(res,409,'Kode klasifikasi sudah digunakan');throw e;}});
-exports.updateClassification=asyncHandler(async(req,res)=>{const {nama,uraian=''}=req.body;if(!nama)return sendError(res,400,'Nama klasifikasi harus diisi');const {rows}=await pool.query('UPDATE classifications SET nama=$1,uraian=$2,updated_at=NOW() WHERE kode=$3 RETURNING *',[nama,uraian,req.params.kode]);if(!rows.length)return sendError(res,404,'Klasifikasi tidak ditemukan');res.json({message:'Klasifikasi berhasil diperbarui',data:rows[0]});});
+const toBisa=(v)=>!(v===false||v==='false'||v===0||v==='0'||v==='Tidak');
+exports.getClassifications=asyncHandler(async(_req,res)=>{const {rows}=await pool.query('SELECT * FROM classifications ORDER BY kode');res.json({message:'Data klasifikasi berhasil diambil',data:rows.map(x=>({kode:x.kode,nama:x.nama,uraian:x.uraian,bisaDiajukan:x.bisa_diajukan}))});});
+exports.getPublicClassifications=asyncHandler(async(_req,res)=>{const {rows}=await pool.query('SELECT kode,nama FROM classifications WHERE bisa_diajukan ORDER BY kode');res.json({message:'Jenis surat berhasil diambil',data:rows});});
+exports.createClassification=asyncHandler(async(req,res)=>{const {kode,nama,uraian='',bisaDiajukan=true}=req.body;if(!kode||!nama)return sendError(res,400,'Kode dan nama klasifikasi harus diisi');try{const {rows}=await pool.query('INSERT INTO classifications(kode,nama,uraian,bisa_diajukan) VALUES($1,$2,$3,$4) RETURNING *',[kode,nama,uraian,toBisa(bisaDiajukan)]);res.status(201).json({message:'Klasifikasi berhasil ditambahkan',data:rows[0]});}catch(e){if(e.code==='23505')return sendError(res,409,'Kode klasifikasi sudah digunakan');throw e;}});
+exports.updateClassification=asyncHandler(async(req,res)=>{const {nama,uraian='',bisaDiajukan}=req.body;if(!nama)return sendError(res,400,'Nama klasifikasi harus diisi');const {rows}=await pool.query('UPDATE classifications SET nama=$1,uraian=$2,bisa_diajukan=COALESCE($4,bisa_diajukan),updated_at=NOW() WHERE kode=$3 RETURNING *',[nama,uraian,req.params.kode,bisaDiajukan===undefined?null:toBisa(bisaDiajukan)]);if(!rows.length)return sendError(res,404,'Klasifikasi tidak ditemukan');res.json({message:'Klasifikasi berhasil diperbarui',data:rows[0]});});
 exports.deleteClassification=asyncHandler(async(req,res)=>{const {rows}=await pool.query('DELETE FROM classifications WHERE kode=$1 RETURNING *',[req.params.kode]);if(!rows.length)return sendError(res,404,'Klasifikasi tidak ditemukan');res.json({message:'Klasifikasi berhasil dihapus',data:rows[0]});});
 
 exports.getIncoming=asyncHandler(async(_req,res)=>{const {rows}=await pool.query('SELECT * FROM incoming_letters ORDER BY tanggal DESC,id DESC');res.json({message:'Data surat masuk berhasil diambil',data:rows.map(letterRow)});});
@@ -197,13 +205,14 @@ exports.getOutgoing=asyncHandler(async(_req,res)=>{const {rows}=await pool.query
 
 exports.createOutgoing = asyncHandler(async (req, res) => {
   const x = req.body;
-  const ref = x.kodeResiPengajuan || x.permohonanId;
+  // Kosong = surat keluar desa yang tidak berasal dari pengajuan warga.
+  const ref = String(x.kodeResiPengajuan || x.permohonanId || '').trim() || null;
 
-  if (!ref || !x.nomor || !x.tanggal || !x.pihak || !x.perihal) {
+  if (!x.nomor || !x.tanggal || !x.pihak || !x.perihal) {
     return sendError(
       res,
       400,
-      'Nomor registrasi, nomor surat, tanggal, tujuan, dan perihal wajib diisi'
+      'Nomor surat, tanggal, tujuan, dan perihal wajib diisi'
     );
   }
 
@@ -321,19 +330,18 @@ exports.updateOutgoing = asyncHandler(async (req, res) => {
   try {
     await client.query('BEGIN');
 
+    // :id boleh berisi id surat keluar atau nomor resi pengajuan
     const old = await client.query(
-      'SELECT * FROM outgoing_letters WHERE kode_resi_pengajuan=$1 FOR UPDATE',
+      'SELECT * FROM outgoing_letters WHERE id::text=$1 OR kode_resi_pengajuan=$1 FOR UPDATE',
       [req.params.id]
     );
 
     if (!old.rows.length) {
       await client.query('ROLLBACK');
-      return sendError(
-        res,
-        404,
-        'Surat keluar untuk nomor registrasi tersebut tidak ditemukan'
-      );
+      return sendError(res, 404, 'Surat keluar tidak ditemukan');
     }
+    const suratId = old.rows[0].id;
+    const ref = old.rows[0].kode_resi_pengajuan;
 
     // Periksa nomor surat milik surat lain
     const duplicate = await client.query(
@@ -359,7 +367,7 @@ exports.updateOutgoing = asyncHandler(async (req, res) => {
        SET nomor=$1, tanggal=$2, pihak=$3, perihal=$4,
            kode_klasifikasi=$5, kategori=$6, keterangan=$7,
            file_name=$8, file_data=$9, updated_at=NOW()
-       WHERE kode_resi_pengajuan=$10
+       WHERE id=$10
        RETURNING *`,
       [
         x.nomor.trim(),
@@ -371,7 +379,7 @@ exports.updateOutgoing = asyncHandler(async (req, res) => {
         x.keterangan || '',
         x.fileName || '',
         x.fileData || '',
-        req.params.id
+        suratId
       ]
     );
 
@@ -380,15 +388,15 @@ exports.updateOutgoing = asyncHandler(async (req, res) => {
     if (r.nomor !== old.rows[0].nomor) {
       await client.query(
         'INSERT INTO letter_numbers(nomor,kode_resi_pengajuan) VALUES($1,$2)',
-        [r.nomor, req.params.id]
+        [r.nomor, ref]
       );
     }
 
     const ver = await client.query(
       `SELECT COALESCE(MAX(versi),0)+1 AS versi
        FROM archives
-       WHERE kode_resi_pengajuan=$1 AND sumber='Keluar'`,
-      [req.params.id]
+       WHERE surat_keluar_id=$1 AND sumber='Keluar'`,
+      [suratId]
     );
 
     await client.query(
@@ -398,7 +406,7 @@ exports.updateOutgoing = asyncHandler(async (req, res) => {
         kategori, keterangan, file_name, file_data, sumber, jenis, versi)
        VALUES ($1,$2,$3,$4,NOW(),$5,$6,$7,$8,$9,$10,$11,'Keluar','Surat Keluar',$12)`,
       [
-        r.id, req.params.id, r.nomor, r.tanggal,
+        r.id, ref, r.nomor, r.tanggal,
         r.pihak, r.perihal, r.kode_klasifikasi,
         r.kategori, r.keterangan, r.file_name,
         r.file_data, ver.rows[0].versi
@@ -425,7 +433,7 @@ exports.updateOutgoing = asyncHandler(async (req, res) => {
   }
 });
 
-exports.deleteOutgoing=asyncHandler(async(req,res)=>{const {rows}=await pool.query('DELETE FROM outgoing_letters WHERE kode_resi_pengajuan=$1 RETURNING *',[req.params.id]);if(!rows.length)return sendError(res,404,'Surat keluar tidak ditemukan');res.json({message:'Surat keluar berhasil dihapus',data:letterRow(rows[0])});});
+exports.deleteOutgoing=asyncHandler(async(req,res)=>{const {rows}=await pool.query('DELETE FROM outgoing_letters WHERE id::text=$1 OR kode_resi_pengajuan=$1 RETURNING *',[req.params.id]);if(!rows.length)return sendError(res,404,'Surat keluar tidak ditemukan');res.json({message:'Surat keluar berhasil dihapus',data:letterRow(rows[0])});});
 
 exports.getNumbers = asyncHandler(async (_req, res) => {
   const { rows } = await pool.query(`

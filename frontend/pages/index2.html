@@ -214,9 +214,9 @@
 </div>
 
 <script>
-const classifications=[{kode:"001",nama:"Permohonan"},{kode:"002",nama:"Undangan"},{kode:"003",nama:"Pemberitahuan"},{kode:"004",nama:"Keterangan"}];
+// Jenis surat diambil dari database: hanya yang ditandai "Bisa diajukan warga" oleh admin.
+let classifications=[];
 const select=document.getElementById("jenisSurat");
-classifications.forEach(x=>select.insertAdjacentHTML("beforeend",`<option value="${x.kode}">${x.kode} — ${x.nama}</option>`));
 
 const home=document.getElementById("homeSection"),ajukan=document.getElementById("ajukanSection"),lacak=document.getElementById("lacakSection");
 const navHome=document.getElementById("navHome"),navAjukan=document.getElementById("navAjukan"),navLacak=document.getElementById("navLacak");
@@ -229,6 +229,21 @@ function showHome(){home.classList.remove("hidden");ajukan.classList.add("hidden
 document.getElementById("backFromAjukan").onclick=showHome;document.getElementById("backFromLacak").onclick=showHome;
 
 const API_URL = "https://dss-backend-pink.vercel.app/api/pengajuan";
+
+async function loadJenisSurat(){
+  const esc=(t)=>String(t).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  try {
+    const response = await fetch(`${API_URL}/jenis-surat`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message);
+    classifications = result.data || [];
+    select.innerHTML = '<option value="">Pilih jenis surat</option>' +
+      classifications.map(x=>`<option value="${esc(x.kode)}">${esc(x.kode)} — ${esc(x.nama)}</option>`).join("");
+  } catch (error) {
+    select.innerHTML = '<option value="">Gagal memuat jenis surat, muat ulang halaman</option>';
+  }
+}
+loadJenisSurat();
 
 document.getElementById("applicationForm").addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -32,10 +32,14 @@ router.patch('/admin/:nomor/status', ...admin, c.updateApplicationStatus);
 // Arsip
 router.get('/arsip', ...staff, c.getArchives);
 
+// Jenis surat yang boleh diajukan warga (publik, untuk Portal Layanan Warga)
+router.get('/jenis-surat', c.getPublicClassifications);
+
 // Klasifikasi surat
 router.get('/klasifikasi', ...staff, c.getClassifications);
 router.post('/klasifikasi', ...admin, c.createClassification);
 router.patch('/klasifikasi/:kode', ...admin, c.updateClassification);
+router.put('/klasifikasi/:kode', ...admin, c.updateClassification);
 router.delete('/klasifikasi/:kode', ...admin, c.deleteClassification);
 
 // Surat masuk
