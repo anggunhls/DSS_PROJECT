@@ -182,6 +182,15 @@ function getKlasifikasi(item){
 function classificationOptions(selectedCode=""){
   return state.klasifikasi.map(k=>`<option value="${k.kode}" ${selectedCode===k.kode?"selected":""}>${k.kode} — ${k.nama}</option>`).join("");
 }
+async function loadKlasifikasi(){
+  try {
+    const response = await apiFetch(`${API_ADMIN_URL}/klasifikasi`);
+    const hasil = await response.json();
+    if (response.ok) state.klasifikasi = hasil.data || [];
+  } catch (error) {
+    console.error("Gagal mengambil data klasifikasi:", error);
+  }
+}
 function escapeHtml(v=""){
   return String(v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 }
@@ -421,6 +430,8 @@ async function renderLetterPage(type){
     return;
   }
 
+  await loadKlasifikasi();
+
   content.innerHTML = pageHead(
     title,
     isIn ? "Kelola surat yang diterima" : "Kelola surat yang diterbitkan",
@@ -561,6 +572,11 @@ function renderLetterForm(type, editIndex=null, applicationId=null){
           <div class="form-group"><label>${isIn?"Asal / Pengirim":"Tujuan Surat"}</label><input class="form-control" name="pihak" required value="${escapeHtml(old?.pihak || linkedApplication?.namaPemohon || "")}" placeholder="${isIn?"Nama instansi / pengirim":"Nama instansi / tujuan"}"></div>
           <div class="form-group">
             <label>Jenis / Klasifikasi Surat</label>
+            ${isIn ? `
+            <select class="form-control" name="kodeKlasifikasi">
+              <option value="">Pilih jenis surat</option>
+              ${classificationOptions(old?.kodeKlasifikasi || "")}
+            </select>` : `
             <input
               type="text"
               class="form-control"
@@ -572,7 +588,7 @@ function renderLetterForm(type, editIndex=null, applicationId=null){
               type="hidden"
               name="kodeKlasifikasi"
               value="${escapeHtml(linkedApplication?.kodeKlasifikasi || old?.kodeKlasifikasi || "")}"
-            >
+            >`}
           </div>
           <div class="form-group"><label>Perihal</label><input class="form-control" name="perihal" required value="${old?.perihal||""}" placeholder="Masukkan perihal surat"></div>
         </div>
@@ -1199,6 +1215,7 @@ async function renderArchive(){
     }
 
     state.arsip = hasil.data || [];
+    await loadKlasifikasi();
 
   } catch (error) {
     toast(error.message || "Tidak dapat mengambil data arsip");
