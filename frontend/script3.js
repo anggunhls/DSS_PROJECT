@@ -892,10 +892,18 @@ function formatDate(v) {
   }).format(date);
 }
 
-function formatDetailDateLong(v){return v?new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(v+"T00:00:00")):"—"}
+// Backend mengirim tanggal sebagai "2026-12-20T00:00:00.000Z", jadi ambil 10 karakter pertama saja.
+function toLocalDate(v){
+  const d=new Date(String(v).slice(0,10)+"T00:00:00");
+  return isNaN(d) ? null : d;
+}
+function formatDetailDateLong(v){
+  const d=v?toLocalDate(v):null;
+  return d?new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(d):"—";
+}
 function formatDateSlash(v){
-  if(!v) return "—";
-  const d=new Date(v+"T00:00:00");
+  const d=v?toLocalDate(v):null;
+  if(!d) return "—";
   return [String(d.getDate()).padStart(2,"0"),String(d.getMonth()+1).padStart(2,"0"),d.getFullYear()].join("/");
 }
 
