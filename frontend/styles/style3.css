@@ -1193,3 +1193,11 @@ body.dark .detail-card .status-badge.status-rejected { background:#991b1b !impor
   .data-table td[data-label="AKSI" i] { padding-left: 0; }
   .data-table td[data-label="AKSI" i]::before { position: static; display: block; width: auto; margin-bottom: 3px; }
 }
+
+/* Ikon pada tombol Lihat/Edit/Hapus tidak boleh menyusut.
+   Tabel Surat Masuk punya kolom Status tambahan, sehingga kolom Aksi lebih sempit
+   dan ikon sebelumnya tergencet sampai lebarnya 0. */
+.small-btn svg { flex-shrink: 0; }
+/* Kolom Pengirim/Tujuan dan Perihal boleh turun baris, supaya tabel surat tetap muat di layar. */
+#letterRows td:nth-child(4),
+#letterRows td:nth-child(5) { white-space: normal; min-width: 120px; }
