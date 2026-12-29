@@ -914,35 +914,27 @@ window.deleteLetter = async (type, i) => {
 
   if (!confirm("Hapus data surat ini?")) return;
 
-  if (type === "keluar") {
-    try {
-      const item = arr[i];
+  const item = arr[i];
+  if (!item) return;
 
-      const response = await apiFetch(
-        `${API_ADMIN_URL}/surat-keluar/${encodeURIComponent(item.kodeResiPengajuan || item.id)}`,
-        {
-          method: "DELETE"
-        }
-      );
+  // Surat masuk dan surat keluar sama-sama dihapus di server, bukan hanya di tampilan.
+  const url = type === "keluar"
+    ? `${API_ADMIN_URL}/surat-keluar/${encodeURIComponent(item.kodeResiPengajuan || item.id)}`
+    : `${API_ADMIN_URL}/surat-masuk/${encodeURIComponent(item.id)}`;
 
-      const hasil = await response.json();
+  try {
+    const response = await apiFetch(url, { method: "DELETE" });
+    const hasil = await response.json();
 
-      if (!response.ok) {
-        throw new Error(hasil.message || "Gagal menghapus surat keluar");
-      }
-
-      await renderLetterPage("keluar");
-      toast("Data surat berhasil dihapus");
-
-    } catch (error) {
-      toast(error.message || "Tidak dapat terhubung ke server");
+    if (!response.ok) {
+      throw new Error(hasil.message || `Gagal menghapus surat ${type}`);
     }
 
-  } else {
-    arr.splice(i, 1);
-    save();
-    renderLetterPage("masuk");
-    toast("Data surat dihapus");
+    await renderLetterPage(type);
+    toast("Data surat berhasil dihapus");
+
+  } catch (error) {
+    toast(error.message || "Tidak dapat terhubung ke server");
   }
 };
 
@@ -2090,7 +2082,21 @@ async function ubahStatusPegawai(id, status) {
   }
 }
 
-function renderDataPenggunaLainnya(){
+// Data Pengguna Lainnya diambil dari dan disimpan ke server (sama seperti Data Pegawai),
+// supaya bisa dipilih saat membuat akun dan tidak hilang ketika pindah perangkat.
+async function renderDataPenggunaLainnya(){
+  try{
+    const response=await apiFetch(`${API_ADMIN_URL}/people/others`);
+    const hasil=await response.json();
+    if(!response.ok) throw new Error(hasil.message||"Gagal mengambil data pengguna lainnya");
+    state.dataPenggunaLainnya=(hasil.data||[]).map(x=>({...x,id:String(x.id)}));
+  }catch(error){
+    toast(error.message||"Tidak dapat terhubung ke server");
+  }
+  drawDataPenggunaLainnya();
+  renderIcons();
+}
+function drawDataPenggunaLainnya(){
   const q=(state.globalQuery||"").toLowerCase().trim();
   const rows=state.dataPenggunaLainnya.filter(x=>(state.dataPenggunaLainnyaFilter==='all'||x.status==='Aktif') && (!q || `${x.nama||""} ${x.keterangan||""} ${x.hp||""}`.toLowerCase().includes(q)));
   content.innerHTML=pageHead("Data Pengguna Lainnya","Kelola data pengguna non-pegawai yang membutuhkan akses sistem.",`<div class="page-actions"><button class="btn btn-primary" id="addLainnya"><i data-lucide="plus"></i>Tambah Data</button></div>`)+
@@ -2099,16 +2105,44 @@ function renderDataPenggunaLainnya(){
   </tbody></table></div></div>`;
   document.getElementById("addLainnya").onclick=()=>showLainnyaForm();
 }
-function setLainnyaFilter(v){state.dataPenggunaLainnyaFilter=v;renderDataPenggunaLainnya();renderIcons();}
+function setLainnyaFilter(v){state.dataPenggunaLainnyaFilter=v;drawDataPenggunaLainnya();renderIcons();}
 function showLainnyaForm(id=null){
   const old=id?state.dataPenggunaLainnya.find(x=>x.id===id):null;const modal=document.createElement("div");modal.className="modal-backdrop";
   modal.innerHTML=`<div class="modal-card"><div class="modal-head"><div><h3>${old?'Edit':'Tambah'} Data Pengguna Lainnya</h3><p>Data dasar pengguna non-pegawai.</p></div><button class="modal-close" id="closeOtherModal"><i data-lucide="x"></i></button></div><form id="otherForm"><div class="form-grid"><div class="form-group full"><label>Nama</label><input class="form-control" name="nama" required value="${escapeHtml(old?.nama||"")}"></div><div class="form-group full"><label>Keterangan/Alasan</label><input class="form-control" name="keterangan" required value="${escapeHtml(old?.keterangan||"")}" placeholder="Contoh: IT Support"></div><div class="form-group"><label>No. HP</label><input class="form-control" name="hp" value="${escapeHtml(old?.hp||"")}"></div><div class="form-group"><label>Status</label><select class="form-control" name="status"><option ${(!old||old.status==='Aktif')?'selected':''}>Aktif</option><option ${old?.status==='Nonaktif'?'selected':''}>Nonaktif</option></select></div></div><div class="form-actions"><button type="button" class="btn" id="cancelOtherModal">Batal</button><button type="submit" class="btn btn-primary"><i data-lucide="save"></i>Simpan</button></div></form></div>`;
   document.body.appendChild(modal);renderIcons();const close=()=>modal.remove();modal.querySelector("#closeOtherModal").onclick=close;modal.querySelector("#cancelOtherModal").onclick=close;
-  modal.querySelector("#otherForm").onsubmit=e=>{e.preventDefault();const f=e.currentTarget;const data={id:old?.id||`ln-${Date.now()}`,nama:f.nama.value.trim(),keterangan:f.keterangan.value.trim(),hp:f.hp.value.trim(),status:f.status.value};if(!data.nama||!data.keterangan){toast("Nama dan keterangan wajib diisi");return;}const i=state.dataPenggunaLainnya.findIndex(x=>x.id===data.id);if(i>=0)state.dataPenggunaLainnya[i]=data;else state.dataPenggunaLainnya.push(data);save();close();renderDataPenggunaLainnya();renderIcons();toast(old?"Data diperbarui":"Data pengguna lainnya berhasil disimpan");};
+  modal.querySelector("#otherForm").onsubmit=async e=>{
+    e.preventDefault();
+    const f=e.currentTarget;
+    const data={nama:f.nama.value.trim(),keterangan:f.keterangan.value.trim(),hp:f.hp.value.trim(),status:f.status.value};
+    if(!data.nama||!data.keterangan){toast("Nama dan keterangan wajib diisi");return;}
+    try{
+      const response=await apiFetch(old?`${API_ADMIN_URL}/people/others/${old.id}`:`${API_ADMIN_URL}/people/others`,{method:old?"PUT":"POST",body:JSON.stringify(data)});
+      const hasil=await response.json();
+      if(!response.ok) throw new Error(hasil.message||"Gagal menyimpan data pengguna lainnya");
+      close();
+      await renderDataPenggunaLainnya();
+      toast(old?"Data diperbarui":"Data pengguna lainnya berhasil disimpan");
+    }catch(error){
+      toast(error.message||"Tidak dapat terhubung ke server");
+    }
+  };
 }
 function editLainnya(id){showLainnyaForm(id)}
-function nonaktifkanLainnya(id){const x=state.dataPenggunaLainnya.find(x=>x.id===id);if(!x)return;if(confirm(`Nonaktifkan data ${x.nama}?`)){x.status="Nonaktif";const akun=state.kelolaPengguna.find(a=>a.source==="Lainnya"&&a.personId===id);if(akun)akun.status="Nonaktif";save();renderDataPenggunaLainnya();renderIcons();toast("Data pengguna dinonaktifkan")}}
-function aktifkanLainnya(id){const x=state.dataPenggunaLainnya.find(x=>x.id===id);if(x){x.status="Aktif";save();renderDataPenggunaLainnya();renderIcons();toast("Data pengguna diaktifkan")}}
+async function ubahStatusLainnya(id,status){
+  const x=state.dataPenggunaLainnya.find(x=>x.id===id); if(!x) return;
+  if(status==="Nonaktif"&&!confirm(`Nonaktifkan data ${x.nama}? Akun miliknya juga ikut dinonaktifkan.`)) return;
+  try{
+    const response=await apiFetch(`${API_ADMIN_URL}/people/others/${id}/status`,{method:"PATCH",body:JSON.stringify({status})});
+    const hasil=await response.json();
+    if(!response.ok) throw new Error(hasil.message||"Gagal mengubah status data");
+    await renderDataPenggunaLainnya();
+    toast(status==="Nonaktif"?"Data pengguna dinonaktifkan":"Data pengguna diaktifkan");
+  }catch(error){
+    toast(error.message||"Tidak dapat terhubung ke server");
+  }
+}
+function nonaktifkanLainnya(id){ubahStatusLainnya(id,"Nonaktif")}
+function aktifkanLainnya(id){ubahStatusLainnya(id,"Aktif")}
 
 function getAccountPeople(){
   const used=new Set(state.kelolaPengguna.filter(x=>x.status!=='Nonaktif').map(x=>`${x.source}:${x.personId}`));
