@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS applications (
   jenis_surat VARCHAR(150) NOT NULL,
   kode_klasifikasi VARCHAR(30) REFERENCES classifications(kode) ON UPDATE CASCADE ON DELETE SET NULL,
   keperluan TEXT NOT NULL,
+  file_name TEXT NOT NULL DEFAULT '',
+  file_data TEXT NOT NULL DEFAULT '',
   status VARCHAR(40) NOT NULL DEFAULT 'Menunggu Verifikasi' CHECK (status IN ('Menunggu Verifikasi','Diproses','Selesai','Ditolak')),
   alasan_penolakan TEXT NOT NULL DEFAULT '',
   tanggal_pengajuan TIMESTAMPTZ NOT NULL DEFAULT NOW(),

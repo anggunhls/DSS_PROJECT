@@ -4,11 +4,24 @@ const jwt = require('jsonwebtoken');
 
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const sendError = (res, status, message) => res.status(status).json({ message });
-const appRow = (r) => ({ id: r.id, nomorPengajuan: r.nomor_pengajuan, nama: r.nama, nik: r.nik, noHp: r.no_hp, jenisSurat: r.jenis_surat, kodeKlasifikasi: r.kode_klasifikasi, keperluan: r.keperluan, status: r.status, alasanPenolakan: r.alasan_penolakan, tanggalPengajuan: r.tanggal_pengajuan, tanggalVerifikasi: r.tanggal_verifikasi, tanggalSelesai: r.tanggal_selesai, tanggalDitolak: r.tanggal_ditolak });
+const appRow = (r) => ({ id: r.id, nomorPengajuan: r.nomor_pengajuan, nama: r.nama, nik: r.nik, noHp: r.no_hp, jenisSurat: r.jenis_surat, kodeKlasifikasi: r.kode_klasifikasi, keperluan: r.keperluan, status: r.status, alasanPenolakan: r.alasan_penolakan, tanggalPengajuan: r.tanggal_pengajuan, tanggalVerifikasi: r.tanggal_verifikasi, tanggalSelesai: r.tanggal_selesai, tanggalDitolak: r.tanggal_ditolak, fileName: r.file_name || '' });
 const letterRow = (r) => ({ id: r.id, nomor: r.nomor, tanggal: r.tanggal, tanggalDiterima: r.tanggal_diterima, pihak: r.pihak, kodeKlasifikasi: r.kode_klasifikasi, kategori: r.kategori, perihal: r.perihal, status: r.status, keterangan: r.keterangan, fileName: r.file_name, fileData: r.file_data, kodeResiPengajuan: r.kode_resi_pengajuan, permohonanId: r.kode_resi_pengajuan });
 
+// Dokumen pendukung dari Portal Warga dikirim sebagai data URL (base64), sama seperti file surat masuk/keluar.
+const MAX_DOKUMEN_BYTES = 2 * 1024 * 1024; // 2 MB, supaya tetap di bawah batas request Vercel (4,5 MB)
+const DOKUMEN_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const checkDokumen = (fileName, fileData) => {
+  if (!fileData) return null;
+  const match = /^data:([^;,]+);base64,/.exec(fileData);
+  if (!match || !DOKUMEN_TYPES.includes(match[1])) return 'Format dokumen pendukung harus PDF, JPG, atau PNG';
+  const bytes = Math.floor((fileData.length - match[0].length) * 3 / 4);
+  if (bytes > MAX_DOKUMEN_BYTES) return 'Ukuran dokumen pendukung maksimal 2 MB';
+  if (!fileName) return 'Nama file dokumen pendukung tidak boleh kosong';
+  return null;
+};
+
 exports.createApplication = asyncHandler(async (req, res) => {
-  const { nama, nik, noHp = '', kodeKlasifikasi = '', keperluan } = req.body;
+  const { nama, nik, noHp = '', kodeKlasifikasi = '', keperluan, fileName = '', fileData = '' } = req.body;
   let { jenisSurat } = req.body;
   if (kodeKlasifikasi) {
     const klas = await pool.query('SELECT nama, bisa_diajukan FROM classifications WHERE kode=$1', [kodeKlasifikasi]);
@@ -16,14 +29,16 @@ exports.createApplication = asyncHandler(async (req, res) => {
     jenisSurat = klas.rows[0].nama;
   }
   if (!nama || !nik || !jenisSurat || !keperluan) return sendError(res, 400, 'Nama, NIK, jenis surat, dan keperluan wajib diisi');
+  const dokumenError = checkDokumen(fileName, fileData);
+  if (dokumenError) return sendError(res, 400, dokumenError);
   const nomor = `REG-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const { rows } = await pool.query(`INSERT INTO applications (nomor_pengajuan,nama,nik,no_hp,jenis_surat,kode_klasifikasi,keperluan) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`, [nomor,nama.trim(),nik.trim(),noHp,jenisSurat,kodeKlasifikasi || null,keperluan.trim()]);
+  const { rows } = await pool.query(`INSERT INTO applications (nomor_pengajuan,nama,nik,no_hp,jenis_surat,kode_klasifikasi,keperluan,file_name,file_data) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`, [nomor,nama.trim(),nik.trim(),noHp,jenisSurat,kodeKlasifikasi || null,keperluan.trim(),fileData ? String(fileName).slice(0,255) : '',fileData]);
   res.status(201).json({ message: 'Pengajuan surat berhasil dikirim', data: appRow(rows[0]) });
 });
 
-exports.getApplications = asyncHandler(async (_req,res) => { const { rows } = await pool.query('SELECT * FROM applications ORDER BY tanggal_pengajuan DESC'); res.json({ message:'Data pengajuan berhasil diambil', data:rows.map(appRow) }); });
-exports.trackApplication = asyncHandler(async (req,res) => { const { nik } = req.query; if (!nik) return sendError(res,400,'NIK harus diisi'); const { rows } = await pool.query('SELECT * FROM applications WHERE nomor_pengajuan=$1 AND nik=$2',[req.params.nomor,nik]); if (!rows.length) return sendError(res,404,'Data pengajuan tidak ditemukan. Periksa nomor registrasi dan NIK.'); const x=appRow(rows[0]); res.json({message:'Data pengajuan berhasil ditemukan',data:{nomorPengajuan:x.nomorPengajuan,nama:x.nama,jenisSurat:x.jenisSurat,status:x.status,tanggalPengajuan:x.tanggalPengajuan}}); });
-exports.getApplication = asyncHandler(async(req,res)=>{const {rows}=await pool.query('SELECT * FROM applications WHERE nomor_pengajuan=$1',[req.params.nomor]); if(!rows.length)return sendError(res,404,'Pengajuan tidak ditemukan');res.json({message:'Detail pengajuan berhasil diambil',data:appRow(rows[0])});});
+exports.getApplications = asyncHandler(async (_req,res) => { const { rows } = await pool.query('SELECT id,nomor_pengajuan,nama,nik,no_hp,jenis_surat,kode_klasifikasi,keperluan,file_name,status,alasan_penolakan,tanggal_pengajuan,tanggal_verifikasi,tanggal_selesai,tanggal_ditolak FROM applications ORDER BY tanggal_pengajuan DESC'); res.json({ message:'Data pengajuan berhasil diambil', data:rows.map(appRow) }); });
+exports.trackApplication = asyncHandler(async (req,res) => { const { nik } = req.query; if (!nik) return sendError(res,400,'NIK harus diisi'); const { rows } = await pool.query('SELECT * FROM applications WHERE nomor_pengajuan=$1 AND nik=$2',[req.params.nomor,nik]); if (!rows.length) return sendError(res,404,'Data pengajuan tidak ditemukan. Periksa nomor registrasi dan NIK.'); const x=appRow(rows[0]); res.json({message:'Data pengajuan berhasil ditemukan',data:{nomorPengajuan:x.nomorPengajuan,nama:x.nama,jenisSurat:x.jenisSurat,status:x.status,tanggalPengajuan:x.tanggalPengajuan,alasanPenolakan:x.alasanPenolakan}}); });
+exports.getApplication = asyncHandler(async(req,res)=>{const {rows}=await pool.query('SELECT * FROM applications WHERE nomor_pengajuan=$1',[req.params.nomor]); if(!rows.length)return sendError(res,404,'Pengajuan tidak ditemukan');res.json({message:'Detail pengajuan berhasil diambil',data:{...appRow(rows[0]),fileData:rows[0].file_data||''}});});
 
 exports.updateApplicationStatus = asyncHandler(async (req, res) => {
   const { status, alasanPenolakan = '' } = req.body;

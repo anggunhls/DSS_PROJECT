@@ -1223,6 +1223,38 @@ window.goToSuratKeluarForPengajuan=(i)=>{
   state.globalQuery=""; if(globalSearch)globalSearch.value="";
   state.page="surat-keluar"; renderLetterForm("keluar",null,x.id); updateNav(); renderIcons();
 };
+// Dokumen pendukung pengajuan warga: isi file diambil dari detail pengajuan saat dibutuhkan,
+// supaya daftar pengajuan tetap ringan.
+async function getDokumenPengajuan(x){
+  if(x.fileData) return x.fileData;
+  const response=await apiFetch(`${API_ADMIN_URL}/admin/${encodeURIComponent(x.nomorPengajuan)}`);
+  const hasil=await response.json();
+  if(!response.ok) throw new Error(hasil.message||"Dokumen gagal diambil");
+  x.fileData=hasil.data?.fileData||"";
+  if(!x.fileData) throw new Error("Dokumen pendukung tidak ditemukan");
+  return x.fileData;
+}
+function dataUrlToBlobUrl(dataUrl){
+  const [head,body]=dataUrl.split(",");
+  const type=(head.match(/^data:([^;]+)/)||[])[1]||"application/octet-stream";
+  const bin=atob(body),bytes=new Uint8Array(bin.length);
+  for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
+  return URL.createObjectURL(new Blob([bytes],{type}));
+}
+window.openDokumenPengajuan=async(i,mode)=>{
+  const x=state.pengajuanSurat[i]; if(!x)return;
+  // Jendela dibuka langsung saat diklik agar tidak diblokir browser, lalu diisi setelah file siap.
+  const win=mode==="view"?window.open("","_blank"):null;
+  try{
+    const url=dataUrlToBlobUrl(await getDokumenPengajuan(x));
+    if(win){win.location.href=url;}
+    else{const a=document.createElement("a");a.href=url;a.download=x.fileName||"dokumen-pendukung";document.body.appendChild(a);a.click();a.remove();}
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(error){
+    if(win)win.close();
+    toast(error.message||"Dokumen gagal dibuka");
+  }
+};
 window.viewPengajuan=(i)=>{
   const x=state.pengajuanSurat[i]; if(!x)return;
   const klas=state.klasifikasi.find(k=>k.kode===x.kodeKlasifikasi);
@@ -1238,7 +1270,7 @@ window.viewPengajuan=(i)=>{
         <div><span>Tanggal Pengajuan</span><strong>${formatDetailDateLong(x.tanggalPengajuan||"")}</strong></div>
         <div><span>Keperluan / Keterangan</span><strong>${escapeHtml(x.keperluan||"—")}</strong></div>
         ${x.alasanPenolakan?`<div><span>Alasan Penolakan</span><strong class="danger-text">${escapeHtml(x.alasanPenolakan)}</strong></div>`:""}
-        ${(x.fileName || (Array.isArray(x.dokumen) && x.dokumen.length))?`<div><span>Dokumen Pendukung</span><strong>${x.fileName?fileLink(x,"view"):(x.dokumen||[]).map(doc=>escapeHtml(doc.name||doc.fileName||"Dokumen")).join(", ")}</strong></div>`:""}
+        ${(x.fileName || (Array.isArray(x.dokumen) && x.dokumen.length))?`<div><span>Dokumen Pendukung</span><strong>${x.fileName?`<span class="file-name">${escapeHtml(x.fileName)}</span> <a href="#" class="file-action" onclick="openDokumenPengajuan(${i},'view');return false">Lihat</a> <a href="#" class="file-action download" onclick="openDokumenPengajuan(${i},'download');return false">Download</a>`:(x.dokumen||[]).map(doc=>escapeHtml(doc.name||doc.fileName||"Dokumen")).join(", ")}</strong></div>`:""}
       </div></div>
       <div class="card detail-card"><div class="card-title"><div><h3>Riwayat Proses</h3><p>Perubahan status pengajuan.</p></div></div>
         <div class="timeline">${applicationTimeline(x)}</div>
