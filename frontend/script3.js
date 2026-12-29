@@ -1241,20 +1241,6 @@ function dataUrlToBlobUrl(dataUrl){
   for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
   return URL.createObjectURL(new Blob([bytes],{type}));
 }
-window.openDokumenPengajuan=async(i,mode)=>{
-  const x=state.pengajuanSurat[i]; if(!x)return;
-  // Jendela dibuka langsung saat diklik agar tidak diblokir browser, lalu diisi setelah file siap.
-  const win=mode==="view"?window.open("","_blank"):null;
-  try{
-    const url=dataUrlToBlobUrl(await getDokumenPengajuan(x));
-    if(win){win.location.href=url;}
-    else{const a=document.createElement("a");a.href=url;a.download=x.fileName||"dokumen-pendukung";document.body.appendChild(a);a.click();a.remove();}
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-  }catch(error){
-    if(win)win.close();
-    toast(error.message||"Dokumen gagal dibuka");
-  }
-};
 window.viewPengajuan=(i)=>{
   const x=state.pengajuanSurat[i]; if(!x)return;
   const klas=state.klasifikasi.find(k=>k.kode===x.kodeKlasifikasi);
@@ -1270,14 +1256,44 @@ window.viewPengajuan=(i)=>{
         <div><span>Tanggal Pengajuan</span><strong>${formatDetailDateLong(x.tanggalPengajuan||"")}</strong></div>
         <div><span>Keperluan / Keterangan</span><strong>${escapeHtml(x.keperluan||"—")}</strong></div>
         ${x.alasanPenolakan?`<div><span>Alasan Penolakan</span><strong class="danger-text">${escapeHtml(x.alasanPenolakan)}</strong></div>`:""}
-        ${(x.fileName || (Array.isArray(x.dokumen) && x.dokumen.length))?`<div><span>Dokumen Pendukung</span><strong>${x.fileName?`<span class="file-name">${escapeHtml(x.fileName)}</span> <a href="#" class="file-action" onclick="openDokumenPengajuan(${i},'view');return false">Lihat</a> <a href="#" class="file-action download" onclick="openDokumenPengajuan(${i},'download');return false">Download</a>`:(x.dokumen||[]).map(doc=>escapeHtml(doc.name||doc.fileName||"Dokumen")).join(", ")}</strong></div>`:""}
       </div></div>
-      <div class="card detail-card"><div class="card-title"><div><h3>Riwayat Proses</h3><p>Perubahan status pengajuan.</p></div></div>
-        <div class="timeline">${applicationTimeline(x)}</div>
+      <div style="display:grid;gap:14px;align-content:start">
+        <div class="card detail-card document-preview" id="dokumenPengajuanCard">
+          <h3>Dokumen Pendukung</h3>
+          ${x.fileName
+            ? `<p class="file-name">Memuat dokumen ${escapeHtml(x.fileName)}...</p>`
+            : empty("Tidak ada dokumen pendukung","Warga tidak mengunggah dokumen pada pengajuan ini.","file-text")}
+        </div>
+        <div class="card detail-card"><div class="card-title"><div><h3>Riwayat Proses</h3><p>Perubahan status pengajuan.</p></div></div>
+          <div class="timeline">${applicationTimeline(x)}</div>
+        </div>
       </div>
     </div>`;
   document.getElementById("backApplications").onclick=renderPengajuanSurat; renderIcons();
+  if(x.fileName) tampilkanDokumenPengajuan(x);
 };
+// Pratinjau dan tombol download dokumen pendukung, sama seperti kartu Dokumen Surat di detail surat masuk/keluar.
+async function tampilkanDokumenPengajuan(x){
+  try{
+    const dataUrl=await getDokumenPengajuan(x);
+    if(!x.fileUrl) x.fileUrl=dataUrlToBlobUrl(dataUrl);
+    const card=document.getElementById("dokumenPengajuanCard"); if(!card) return;
+    card.innerHTML=`<h3>Dokumen Pendukung</h3>
+      <p style="margin:-6px 0 12px;font-size:13px;color:var(--muted,#6b7280);word-break:break-all">${escapeHtml(x.fileName)}</p>
+      <iframe src="${x.fileUrl}" title="Preview dokumen pendukung"></iframe>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <a class="btn" href="${x.fileUrl}" target="_blank" rel="noopener"><i data-lucide="eye"></i>Lihat</a>
+        <a class="btn btn-primary" href="${x.fileUrl}" download="${escapeHtml(x.fileName||"dokumen-pendukung")}">
+          <i data-lucide="download"></i>Download Dokumen
+        </a>
+      </div>`;
+    renderIcons();
+  }catch(error){
+    const card=document.getElementById("dokumenPengajuanCard"); if(!card) return;
+    card.innerHTML=`<h3>Dokumen Pendukung</h3>`+empty("Dokumen gagal dimuat",escapeHtml(error.message||"Coba buka ulang halaman ini."),"file-text");
+    renderIcons();
+  }
+}
 function applicationTimeline(x){
   const steps=[["Menunggu Verifikasi",x.tanggalPengajuan],["Diproses",x.tanggalVerifikasi],["Selesai",x.tanggalSelesai],["Ditolak",x.tanggalDitolak]];
   return steps.filter((s,i)=>s[1] || s[0]==="Menunggu Verifikasi").map(s=>`<div class="timeline-item ${s[0]===x.status?"current":""}"><span></span><div><strong>${s[0]}</strong><small>${s[1]?formatDate(s[1]):"Belum tercatat"}</small></div></div>`).join("");
